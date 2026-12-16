@@ -95,3 +95,12 @@ The strongest positive associations are interruptions (**0.861**), IDE switches 
 - Score formulas and feature weights are not present in this CSV.
 - Correlations may partly reflect the score-construction formula.
 - Findings describe this dataset period only (2026-11-02 to 2026-12-01).
+
+## 11. Analysis Review and Validation Notes
+
+- The High-Load threshold used for this analysis is a Cognitive Load Index of 60 or above.
+- Segment comparisons should consider both session counts and High-Load percentages.
+- Developer-level results should be interpreted carefully and should not be used to judge individual performance.
+- Correlation results indicate associations, not confirmed causal relationships.
+- Further validation is recommended before making workflow or productivity recommendations.
+- The analysis should be reviewed again when new scored session data becomes available.
