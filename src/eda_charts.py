@@ -47,3 +47,16 @@ def build_cognitive_load_histogram(df: pd.DataFrame):
         labels={col: "Cognitive Load Score"},
     )
     return fig
+
+def build_cognitive_load_histogram(df: pd.DataFrame):
+    col = "cognitive_load_score" if "cognitive_load_score" in df.columns else None
+    if col is None:
+        return None
+    fig = px.histogram(
+        df,
+        x=col,
+        nbins=30,
+        title="Cognitive Load Score Distribution (Week 2 - Chart 2)",
+        labels={col: "Cognitive Load Score"},
+    )
+    return fig
