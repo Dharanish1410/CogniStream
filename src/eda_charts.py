@@ -26,37 +26,22 @@ def build_hourly_heatmap(df: pd.DataFrame):
             .reindex(WEEKDAY_ORDER)
             .fillna(0)
         )
-        fig = px.imshow(
+        return px.imshow(
             pivot,
             labels=dict(x="Start Hour", y="Weekday", color="Sessions"),
             title="Hourly Session Heatmap (Week 2 - Chart 1)",
             aspect="auto",
         )
-        return fig
     return None
 
 def build_cognitive_load_histogram(df: pd.DataFrame):
-    col = "cognitive_load_score" if "cognitive_load_score" in df.columns else None
-    if col is None:
-        return None
-    fig = px.histogram(
-        df,
-        x=col,
-        nbins=30,
-        title="Cognitive Load Score Distribution (Week 2 - Chart 2)",
-        labels={col: "Cognitive Load Score"},
-    )
-    return fig
-
-def build_cognitive_load_histogram(df: pd.DataFrame):
-    col = "cognitive_load_score" if "cognitive_load_score" in df.columns else None
-    if col is None:
-        return None
-    fig = px.histogram(
-        df,
-        x=col,
-        nbins=30,
-        title="Cognitive Load Score Distribution (Week 2 - Chart 2)",
-        labels={col: "Cognitive Load Score"},
-    )
-    return fig
+    for col in ("cognitive_load_index", "cognitive_load_score", "flow_state_score"):
+        if col in df.columns:
+            return px.histogram(
+                df,
+                x=col,
+                nbins=30,
+                title="Cognitive Load Distribution (Week 2 - Chart 2)",
+                labels={col: col.replace("_", " ").title()},
+            )
+    return None
