@@ -2,9 +2,16 @@
 import clickhouse_connect
 import polars as pl
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from transform.flow import flow_blocks
 
 app = FastAPI(title="CogniStream API")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 def ch_client():
