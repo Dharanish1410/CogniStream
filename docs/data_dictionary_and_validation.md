@@ -151,3 +151,66 @@ The validated dataset provides the foundation for Exploratory Data Analysis, tas
 The scoring formulas are maintained in `notebooks/03_scoring.ipynb`, while the calculated results are available in `data/processed/scored_sessions.csv`.
 
 These validation steps help maintain consistency and reliability throughout the CogniStream analytics workflow.
+
+---
+
+## 5. Week 2 — Event Pipeline Validation
+
+### A. Local Sample Event Validation
+
+A generated sample JSON file (`data/2026-12-22.json`) was checked using a Python standard-library validation script.
+
+| Validation Check | Result |
+|---|---:|
+| Total Events | 1,819 |
+| Rows with Null/Empty Required Fields | 0 |
+| Duplicate Event IDs | 0 |
+| Invalid Timestamps | 0 |
+
+**Event Type Distribution:**
+
+| Event Type | Count |
+|---|---:|
+| Coding | 1,763 |
+| Commit | 35 |
+| CI Alert | 12 |
+| Slack Message | 9 |
+| Total | 1,819 |
+
+### B. Flow Block Logic — Preliminary Edge-Case Checks
+
+A simplified Python test implementation was used to check the expected flow-block boundary conditions.
+
+| Test Case | Result |
+|---|---|
+| Exactly 90-minute duration | PASS |
+| 89-minute duration | PASS |
+| Exactly 5-minute gap | PASS |
+| More than 5-minute gap | PASS |
+| Interruption splits a block | PASS |
+
+All five simplified logic tests passed.
+
+**Validation limitation:** These tests do not execute the actual Polars implementation in `transform/flow.py`. Direct implementation testing remains pending.
+
+### C. ClickHouse Validation Status
+
+The ClickHouse `events` table could not be inspected because a ClickHouse service was not available in the checked local Docker containers.
+
+The following database-level checks remain pending:
+
+- Null values in stored event records.
+- Duplicate event IDs in ClickHouse.
+- Stored timestamp format and UTC consistency.
+- Actual flow-block results against database records.
+
+The local JSON validation results must not be interpreted as completed ClickHouse database validation.
+
+### D. Review Notes
+
+- The sample generator produced 1,819 events across four event types.
+- Required fields were present in all generated sample records.
+- No duplicate event IDs or invalid timestamps were detected in the sample.
+- The simplified flow logic passed all five expected boundary checks.
+- Further validation is required against the actual Polars implementation and ClickHouse data.
+
