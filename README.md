@@ -1,45 +1,56 @@
 # CogniStream: Developer Flow-State & Cognitive Load Analytics
 
-**Internship Assignment:** ITS/DA/2788 (Infotact Solutions)  
-**Team Group No 2:** Dharanish B (Team Lead), Arif Ahmed, Aradhya Kumari  
+**Internship Assignment:** ITS/DA/2788 (Infotact Solutions)
+**Team Group No 2:** Dharanish B (Team Lead), Arif Ahmed, Aradhya Kumari
 
-## Overview
-CogniStream analyzes developer work session telemetry to compute **Flow-State Score (0–100)** and **Cognitive Load Index (0–100)** across task types (`Feature`, `Bugfix`, `Refactor`, `CodeReview`) so teams can spot focus bottlenecks, context switching, and high-load sessions.
+## Problem Statement
+Engineering productivity is often measured using flawed metrics like "lines of code written" or "tickets closed." These measure output but ignore the friction of the development process, failing to identify what actually blocks deep, focused work.
+
+## Architecture
+Mock events → Airflow → Polars → ClickHouse → FastAPI → React + Tremor
 
 ## Project Structure
-- `data/` — Raw (`raw_telemetry.csv`) and processed (`clean.csv`, `scored_sessions.csv`) telemetry datasets
-- `notebooks/` — Data cleaning (`01_cleaning.ipynb`), Exploratory Data Analysis (`02_eda.ipynb`), and scoring (`03_scoring.ipynb`) notebooks
-- `src/` — Data generation (`generate_data.py`), validation, and scoring scripts
-- `dashboard/` — Interactive BI dashboard files and visual assets
-- `docs/` — Problem statement, data dictionary, and methodology docs
-- `reports/` — Weekly updates, final report, and presentation slides
+- `extract/`: mock event generation
+- `transform/`: loading and flow-block logic
+- `dags/`: Airflow DAG
+- `api/`: FastAPI backend
+- `web/`: React team dashboard
+- `notebooks/`, `src/`: session cleaning, EDA, scoring, clustering
+- `dashboard/`: earlier Streamlit prototype
+- `docs/`: documentation and review notes
 
-## Pipeline & Progress
-- **Data Generation (`src/generate_data.py`):** Generates synthetic developer session telemetry (`3,011` initial rows, `14` columns).
-- **Cleaning (`notebooks/01_cleaning.ipynb`):** Drops duplicate rows, replaces non-positive `session_minutes` with valid median duration, imputes missing `lines_changed` using `task_type` medians, and saves `data/processed/clean.csv` (`2,991` rows).
-- **EDA (`notebooks/02_eda.ipynb`):** Analyzes `task_type` distributions, session durations, errors, and correlations (such as `interruptions` vs. `ide_switches`).
-- **Scoring (`notebooks/03_scoring.ipynb`):** Computes `flow_state_score` (0–100) and `cognitive_load_index` (0–100) and saves `data/processed/scored_sessions.csv` (`2,991` rows, `16` columns).
+## Quick Start (PowerShell)
+```powershell
+docker start ch airflow_cogni
+pip install fastapi uvicorn polars pyarrow clickhouse-connect
+uvicorn api.main:app --reload
+```
+In a second terminal:
+```powershell
+cd web
+npm install --legacy-peer-deps
+npm run dev
+```
+Airflow: http://localhost:8080 (DAG `cognistream`). Dashboard: http://localhost:5173.
+The `docker start` command assumes the containers already exist.
 
-# CogniStream — Week 1 Integration & Analysis Review Notes
+## API Endpoints
+- `GET /health`
+- `GET /teams?day=YYYY-MM-DD`
+- `GET /interruptions?day=YYYY-MM-DD`
 
-**Date:** 2026-12-18  
-**Reviewer:** Dharanish B (Team Lead)  
-**Branch Reviewed:** `aradhya-analysis` (`methodology_and_findings.md`, `kmeans_clustering_analysis.md`)
+## Metrics
+- **Flow block:** 90+ minutes of coding, allowing gaps of up to 5 minutes.
+- **Context-switch minutes:** an estimate assuming 15 minutes per Slack or CI alert.
 
----
+## Session Analysis (separate synthetic dataset)
+2,991 cleaned sessions, grouped by K-Means into 3 exploratory clusters:
 
-## 1. Review Summary
-- **Segment & High-Load Analysis:** Validated `2,991` sessions with `334` High-Load sessions (`11.17%`, `cognitive_load_index >= 60`). Strongest correlations with Cognitive Load are `interruptions` (`0.861`), `ide_switches` (`0.855`), and `meeting_minutes` (`0.710`).
-- **K-Means Clustering (3 Clusters):** Clean separation converged in `29` iterations:
-  - Cluster 1: `433` sessions (Avg Flow `31.08`, Avg Load `69.62`)
-  - Cluster 2: `1,163` sessions (Avg Flow `55.24`, Avg Load `38.69`)
-  - Cluster 3: `1,395` sessions (Avg Flow `73.47`, Avg Load `18.34`)
+| Cluster | Sessions | Avg Flow | Avg Load |
+|---|---|---|---|
+| 1 | 433 | 31.08 | 69.62 |
+| 2 | 1,163 | 55.24 | 38.69 |
+| 3 | 1,395 | 73.47 | 18.34 |
 
-## 2. Schema & Formatting Alignment Items
-- Clean up literal `\n` characters in Section 7's markdown table inside `methodology_and_findings.md`.
-- Align developer ID documentation (`DEV_01`–`DEV_15` vs. `30` numeric developer IDs) and column naming (`meetings` vs. `meeting_minutes`) with `docs/data_dictionary_and_validation.md`.
-- Confirm scoring formulas and feature weights for `flow_state_score` and `cognitive_load_index` before publishing final root-cause claims.
-
-## 3. Next Integration Steps
-- Pending pipeline status check-in from Arif.
-- Sync local `main` branch and integrate `clustered_sessions.csv` into the Streamlit dashboard.
+## Limitations
+All data is synthetic. Results are exploratory and are not judgments of individual ability or mental health.
