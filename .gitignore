@@ -6,3 +6,9 @@
 venv/
 .DS_Store
 Thumbs.db
+
+.agents/
+
+.venv/
+node_modules/
+data/*.json
