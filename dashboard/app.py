@@ -1,10 +1,16 @@
 """
 CogniStream: Flow-State & Cognitive Load Dashboard (3D midnight theme)
-Run from your project root:  streamlit run app.py
-Reads: data/processed/scored_sessions.csv   (keep the .streamlit folder next to app.py)
+Run from your project root:  streamlit run dashboard/app.py
+Reads: data/processed/scored_sessions.csv & data/processed/clean.csv
 """
 from contextlib import contextmanager
+import os
 from pathlib import Path
+import sys
+
+ROOT_DIR = str(Path(__file__).resolve().parent.parent)
+if ROOT_DIR not in sys.path:
+    sys.path.insert(0, ROOT_DIR)
 
 import numpy as np
 import pandas as pd
@@ -48,16 +54,17 @@ section[data-testid="stSidebar"] {{ background:{CARD}; }}
 
 
 data_path = Path("data/processed/scored_sessions.csv")
+clean_path = Path("data/processed/clean.csv")
 
 
 @st.cache_data
-def load_data(path):
+def load_data(path: Path) -> pd.DataFrame:
     df = pd.read_csv(path)
     if "date" in df:
         df["date"] = pd.to_datetime(df["date"])
         df["weekday"] = df["date"].dt.day_name()
     if "start_time" in df:
-        df["hour"] = pd.to_datetime(df["start_time"], format="%H:%M", errors="coerce").dt.hour
+        df["hour"] = pd.to_datetime(df["start_time"], format="mixed", errors="coerce").dt.hour
     return df
 
 
@@ -147,17 +154,17 @@ with c1:
 
 with c2:
     if {"hour", "weekday"} <= set(f.columns):
-      with panel("Focus landscape", "Flow score by weekday and start hour"):
-          order = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
-          hm = f.pivot_table(index="weekday", columns="hour", values="flow_state_score", aggfunc="mean").reindex(order)
-          hm = hm.fillna(hm.stack().mean())
-          fig = go.Figure(go.Surface(z=hm.values, x=hm.columns, y=order, showscale=False,
-                                     colorscale=[[0, "#16304A"], [.5, "#1F8F83"], [1, FLOW]],
-                                     lighting=dict(ambient=.6, diffuse=.8)))
-          sc = scene("Start hour", "", "Flow")
-          sc["aspectratio"] = dict(x=1.4, y=1, z=.6)
-          fig.update_layout(scene=sc)
-          st.plotly_chart(base(fig), width="stretch", config=cfg)
+        with panel("Focus landscape", "Flow score by weekday and start hour"):
+            order = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+            hm = f.pivot_table(index="weekday", columns="hour", values="flow_state_score", aggfunc="mean").reindex(order)
+            hm = hm.fillna(hm.stack().mean())
+            fig = go.Figure(go.Surface(z=hm.values, x=hm.columns, y=order, showscale=False,
+                                       colorscale=[[0, "#16304A"], [.5, "#1F8F83"], [1, FLOW]],
+                                       lighting=dict(ambient=.6, diffuse=.8)))
+            sc = scene("Start hour", "", "Flow")
+            sc["aspectratio"] = dict(x=1.4, y=1, z=.6)
+            fig.update_layout(scene=sc)
+            st.plotly_chart(base(fig), width="stretch", config=cfg)
 
 with panel("Developer-wise average scores", "Sorted by flow score"):
     d = (f.groupby("developer_id")[["flow_state_score", "cognitive_load_index"]].mean().round(1)
@@ -189,3 +196,61 @@ with st.container():
                  column_config={"flow_state_score": st.column_config.ProgressColumn("Flow", min_value=0, max_value=100, format="%.1f"),
                                 "cognitive_load_index": st.column_config.ProgressColumn("Load", min_value=0, max_value=100, format="%.1f"),
                                 "date": st.column_config.DateColumn("date")})
+
+
+def render_week2_eda_section(filtered_scored_df: pd.DataFrame):
+    st.subheader("Week 2 — Exploratory Data Analysis")
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+        with panel("Hourly session heatmap", "3D: taller bar = more sessions. Drag to rotate"):
+            if not clean_path.exists():
+                st.warning("clean.csv not found.")
+            else:
+                clean_df = load_data(clean_path)
+                if {"task_type", "developer_id"} <= set(clean_df.columns):
+                    clean_df = clean_df[
+                        clean_df["task_type"].isin(tasks) & clean_df["developer_id"].isin(devs)
+                    ]
+                if {"hour", "weekday"} <= set(clean_df.columns) and clean_df["hour"].notna().any():
+                    order = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+                    counts = pd.crosstab(clean_df["weekday"], clean_df["hour"]).reindex(order, fill_value=0)
+                    top = max(counts.values.max(), 1)
+                    fig = go.Figure()
+                    for yi, day in enumerate(order):
+                        for hour in counts.columns:
+                            n = counts.loc[day, hour]
+                            if n == 0:
+                                continue
+                            color = px.colors.sample_colorscale([[0, "#16304A"], [.5, "#1F8F83"], [1, FLOW]], n / top)[0]
+                            fig.add_trace(box(hour, yi, n, color, f"{day} {int(hour)}:00", w=0.7))
+                    sc = scene("Start hour", "", "Sessions")
+                    sc["yaxis"].update(tickvals=list(range(7)), ticktext=[d[:3] for d in order],
+                                       range=[6.5, -0.5])
+                    sc["aspectratio"] = dict(x=1.4, y=1, z=.7)
+                    fig.update_layout(scene=sc)
+                    st.plotly_chart(base(fig), width="stretch", config=cfg)
+                else:
+                    st.info("Heatmap data unavailable for current columns.")
+
+    with col2:
+        with panel("Cognitive load distribution", "3D: filtered scored_sessions.csv"):
+            if "cognitive_load_index" in filtered_scored_df:
+                counts, edges = np.histogram(filtered_scored_df["cognitive_load_index"].dropna(),
+                                             bins=20, range=(0, 100))
+                top = max(counts.max(), 1)
+                fig = go.Figure()
+                for left, right, n in zip(edges[:-1], edges[1:], counts):
+                    color = px.colors.sample_colorscale([[0, "#7C8CFF"], [1, LOAD]], n / top)[0]
+                    fig.add_trace(box((left + right) / 2, 0, n, color, f"Load {left:.0f}-{right:.0f}", w=4.2))
+                sc = scene("Cognitive Load Index", "", "Sessions")
+                sc["yaxis"].update(showticklabels=False, range=[-8, 8])
+                sc["aspectratio"] = dict(x=1.8, y=.4, z=.9)
+                fig.update_layout(scene=sc)
+                st.plotly_chart(base(fig), width="stretch", config=cfg)
+            else:
+                st.info("Cognitive load column not found in scored_sessions.csv.")
+
+
+render_week2_eda_section(f)
