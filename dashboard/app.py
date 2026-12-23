@@ -189,3 +189,22 @@ with st.container():
                  column_config={"flow_state_score": st.column_config.ProgressColumn("Flow", min_value=0, max_value=100, format="%.1f"),
                                 "cognitive_load_index": st.column_config.ProgressColumn("Load", min_value=0, max_value=100, format="%.1f"),
                                 "date": st.column_config.DateColumn("date")})
+from src.eda_charts import build_hourly_heatmap, build_cognitive_load_histogram
+
+st.subheader("Additional EDA Insights")
+
+eda_col1, eda_col2 = st.columns(2)
+
+with eda_col1:
+    hourly_fig = build_hourly_heatmap(f)
+    if hourly_fig is not None:
+        st.plotly_chart(hourly_fig, width="stretch")
+    else:
+        st.info("Hourly heatmap data is unavailable.")
+
+with eda_col2:
+    load_fig = build_cognitive_load_histogram(f)
+    if load_fig is not None:
+        st.plotly_chart(load_fig, width="stretch")
+    else:
+        st.info("Cognitive load data is unavailable.")
