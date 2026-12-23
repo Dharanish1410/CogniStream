@@ -1,62 +1,56 @@
-﻿import { useEffect, useMemo, useState } from "react";
-import { BarChart, Card, Title, Text } from "@tremor/react";
+﻿import { useEffect, useState } from "react";
+import { Card, Title, Text } from "@tremor/react";
+import Bar3D from "./Bar3D";
 
 const API = "http://127.0.0.1:8000";
+
+const get = (path) =>
+  fetch(`${API}${path}`).then((r) => {
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return r.json();
+  });
 
 export default function App() {
   const [day, setDay] = useState("2026-12-22");
   const [teamFilter, setTeamFilter] = useState("ALL");
-  const [summary, setSummary] = useState(null);
   const [teams, setTeams] = useState([]);
-  const [interruptions, setInterruptions] = useState(null);
+  const [interruptions, setInterruptions] = useState([]);
   const [error, setError] = useState("");
 
   useEffect(() => {
     setError("");
-    Promise.all([
-      fetch(`${API}/summary?day=${day}`).then((r) => {
-        if (!r.ok) throw new Error(`Summary HTTP ${r.status}`);
-        return r.json();
-      }),
-      fetch(`${API}/teams?day=${day}`).then((r) => {
-        if (!r.ok) throw new Error(`Teams HTTP ${r.status}`);
-        return r.json();
-      }),
-      fetch(`${API}/interruptions?day=${day}`).then((r) => {
-        if (!r.ok) throw new Error(`Interruptions HTTP ${r.status}`);
-        return r.json();
-      }),
-    ])
-      .then(([s, t, intr]) => {
-        setSummary(s);
+    Promise.all([get(`/teams?day=${day}`), get(`/interruptions?day=${day}`)])
+      .then(([t, i]) => {
         setTeams(t.teams || []);
-        setInterruptions(intr);
+        setInterruptions(i.by_team || []);
       })
-      .catch(() =>
-        setError("Unable to reach API — verify FastAPI is running on port 8000.")
-      );
+      .catch(() => {
+        setTeams([]);
+        setInterruptions([]);
+        setError("Unable to reach API. Verify FastAPI is running on port 8000.");
+      });
   }, [day]);
 
-  const filteredTeams = useMemo(() => {
-    if (teamFilter === "ALL") return teams;
-    return teams.filter((t) => t.team === teamFilter);
-  }, [teams, teamFilter]);
+  const match = (r) => teamFilter === "ALL" || r.team === teamFilter;
+  const shownTeams = teams.filter(match);
+  const shownInterruptions = interruptions.filter(match);
+  const sum = (rows, key) => rows.reduce((n, r) => n + Number(r[key] || 0), 0);
 
-  const filteredInterruptions = useMemo(() => {
-    const rows = interruptions?.by_team || [];
-    if (teamFilter === "ALL") return rows;
-    return rows.filter((r) => r.team === teamFilter);
-  }, [interruptions, teamFilter]);
+  const cards = [
+    ["Total Blocks", sum(shownTeams, "total_blocks")],
+    ["90m+ Flow Blocks", sum(shownTeams, "flow_blocks")],
+    ["Flow Minutes", sum(shownTeams, "flow_minutes").toFixed(1)],
+    ["Interruptions (Slack/CI)", sum(shownInterruptions, "total_interruptions")],
+  ];
 
   return (
-    <div style={{ fontFamily: "system-ui", maxWidth: 960, margin: "2rem auto", padding: "0 1rem" }}>
-      <h1>CogniStream Team Flow &amp; Context-Switching</h1>
-      <Text>Non-punitive team view — individual rankings are omitted.</Text>
+    <div style={{ maxWidth: 960, margin: "2rem auto", padding: "0 1rem" }}>
+      <h1 className="text-2xl font-semibold">CogniStream Team Flow &amp; Context-Switching</h1>
+      <Text>Non-punitive team view. Individual rankings are omitted.</Text>
 
-      <div style={{ display: "flex", gap: 16, marginTop: 16, flexWrap: "wrap" }}>
+      <div style={{ display: "flex", gap: 16, marginTop: 16 }}>
         <label>
-          Date:{" "}
-          <input type="date" value={day} onChange={(e) => setDay(e.target.value)} />
+          Date: <input type="date" value={day} onChange={(e) => setDay(e.target.value)} />
         </label>
         <label>
           Team:{" "}
@@ -70,48 +64,24 @@ export default function App() {
 
       {error && <p style={{ color: "crimson" }}>{error}</p>}
 
-      {summary && (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12, margin: "1.5rem 0" }}>
-          <Card>
-            <Text>Total Blocks</Text>
-            <Title>{summary.total_blocks}</Title>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12, margin: "1.5rem 0" }}>
+        {cards.map(([label, value]) => (
+          <Card key={label}>
+            <Text>{label}</Text>
+            <Title>{value}</Title>
           </Card>
-          <Card>
-            <Text>90m+ Flow Blocks</Text>
-            <Title>{summary.flow_blocks}</Title>
-          </Card>
-          <Card>
-            <Text>Flow Minutes</Text>
-            <Title>{Number(summary.flow_minutes).toFixed(1)}</Title>
-          </Card>
-          <Card>
-            <Text>Interruptions (Slack/CI)</Text>
-            <Title>{interruptions?.total_interruptions ?? 0}</Title>
-          </Card>
-        </div>
-      )}
+        ))}
+      </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
         <Card>
           <Title>Team Flow Minutes</Title>
-          <BarChart
-            className="mt-4 h-60"
-            data={filteredTeams}
-            index="team"
-            categories={["flow_minutes"]}
-            colors={["emerald"]}
-          />
+          <Bar3D data={shownTeams} index="team" category="flow_minutes" color="#10b981" />
         </Card>
-
         <Card>
           <Title>Context-Switching Cost (Est. Min)</Title>
-          <BarChart
-            className="mt-4 h-60"
-            data={filteredInterruptions}
-            index="team"
-            categories={["slack_messages", "ci_alerts", "est_context_switch_minutes"]}
-            colors={["amber", "rose", "slate"]}
-          />
+          <Bar3D data={shownInterruptions} index="team" category="est_context_switch_minutes" color="#f59e0b" />
+          <Text>Estimate: 15 minutes per interruption.</Text>
         </Card>
       </div>
     </div>
