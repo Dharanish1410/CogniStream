@@ -73,3 +73,20 @@ Open `http://localhost:8501` in your browser.
 - Activate `.venv` before launching the dashboard.
 - Install dependencies if any required package is missing.
 - Confirm that `data/processed/scored_sessions.csv` exists.
+
+## CogniStream Architecture
+
+The project uses the following components to process developer activity events:
+
+- **Event Generation:** Python generates synthetic coding, Slack, CI alert, and GitHub commit events.
+- **Orchestration:** Apache Airflow schedules the daily extraction and loading tasks.
+- **Data Storage:** ClickHouse stores the generated events in the `events` table.
+- **Data Processing:** Polars processes coding events into flow blocks. A flow block is classified as a flow block when its duration is at least 90 minutes.
+- **Backend:** FastAPI provides endpoints for summary, developer, team, and interruption data.
+- **Frontend:** React displays team-level KPIs, date and team filters, and 3D-style charts.
+
+### Data Flow
+
+`Python Event Generator → Airflow → ClickHouse → Polars → FastAPI → React Dashboard`
+
+The React dashboard uses the `/teams` and `/interruptions` API endpoints to display team-level flow and context-switching information.
