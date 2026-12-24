@@ -43,3 +43,33 @@ CogniStream analyzes developer work session telemetry to compute **Flow-State Sc
 ## 3. Next Integration Steps
 - Pending pipeline status check-in from Arif.
 - Sync local `main` branch and integrate `clustered_sessions.csv` into the Streamlit dashboard.
+
+## Windows Setup & Dashboard Guide
+
+### Prerequisites
+- Windows 10 or later
+- Python 3.12
+- Git
+
+### Installation
+1. Clone the repository:
+   `git clone https://github.com/Dharanish1410/CogniStream.git`
+2. Open the project directory:
+   `cd CogniStream`
+3. Create a virtual environment:
+   `py -3.12 -m venv .venv`
+4. Activate the environment:
+   `.\.venv\Scripts\Activate.ps1`
+5. Install dependencies:
+   `python -m pip install -r requirements.txt`
+
+### Run the Dashboard
+Execute:
+`python -m streamlit run dashboard/app.py`
+
+Open `http://localhost:8501` in your browser.
+
+### Troubleshooting
+- Activate `.venv` before launching the dashboard.
+- Install dependencies if any required package is missing.
+- Confirm that `data/processed/scored_sessions.csv` exists.
