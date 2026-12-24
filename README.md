@@ -39,9 +39,11 @@ The `docker start` command assumes the containers already exist.
 - `GET /teams?day=YYYY-MM-DD`
 - `GET /interruptions?day=YYYY-MM-DD`
 
-## Metrics
-- **Flow block:** 90+ minutes of coding, allowing gaps of up to 5 minutes.
-- **Context-switch minutes:** an estimate assuming 15 minutes per Slack or CI alert.
+## Methodology
+- **Data:** synthetic coding, commit, Slack and CI alert events.
+- **Flow block:** 90+ minutes of coding. A gap over 5 minutes, a Slack message or a CI alert ends the block.
+- **Context-switch cost:** estimated, assumed 15 minutes per Slack message or CI alert. This is not a measured value.
+- **Reporting:** team level only. Individual rankings are omitted.
 
 ## Session Analysis (separate synthetic dataset)
 2,991 cleaned sessions, grouped by K-Means into 3 exploratory clusters:
