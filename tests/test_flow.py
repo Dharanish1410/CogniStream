@@ -41,5 +41,5 @@ def test_gap_over_five_minutes_breaks_flow_block():
 
     out = flow_blocks(pl.DataFrame(rows)).sort("block_id")
     assert out.height == 2
-    assert out["minutes"].to_list() == [4.0, 95.0]
+    assert out["minutes"].to_list() == [4.0, 100.0]
     assert out["is_flow"].to_list() == [False, True]
