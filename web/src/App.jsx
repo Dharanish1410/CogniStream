@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Card, Title, Text } from "@tremor/react";
 import Bar3D from "./Bar3D";
 
@@ -18,7 +18,6 @@ export default function App() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    setError("");
     Promise.all([get(`/teams?day=${day}`), get(`/interruptions?day=${day}`)])
       .then(([t, i]) => {
         setTeams(t.teams || []);
@@ -50,7 +49,7 @@ export default function App() {
 
       <div style={{ display: "flex", gap: 16, marginTop: 16 }}>
         <label>
-          Date: <input type="date" value={day} onChange={(e) => setDay(e.target.value)} />
+          Date: <input type="date" value={day} onChange={(e) => { setError(""); setDay(e.target.value); }} />
         </label>
         <label>
           Team:{" "}
