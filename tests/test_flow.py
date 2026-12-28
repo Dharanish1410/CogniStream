@@ -50,7 +50,7 @@ def test_empty_dataframe_returns_no_blocks():
         schema={
             "dev_id": pl.String,
             "team": pl.String,
-            "event_type": "coding" if False else pl.String,
+            "event_type": pl.String,
             "ts": pl.Datetime,
         }
     )
