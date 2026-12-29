@@ -43,3 +43,16 @@ def test_gap_over_five_minutes_breaks_flow_block():
     assert out.height == 2
     assert out["minutes"].to_list() == [4.0, 100.0]
     assert out["is_flow"].to_list() == [False, True]
+
+
+def test_empty_dataframe_returns_no_blocks():
+    empty = pl.DataFrame(
+        schema={
+            "dev_id": pl.String,
+            "team": pl.String,
+            "event_type": pl.String,
+            "ts": pl.Datetime,
+        }
+    )
+    out = flow_blocks(empty)
+    assert out.height == 0
